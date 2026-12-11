@@ -2,7 +2,9 @@ import { initializeApp } from 'firebase/app';
 import {
   GoogleAuthProvider,
   getAuth,
+  getRedirectResult,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -61,6 +63,7 @@ function createMultiDeviceFirestore(): Firestore {
 export const db = createMultiDeviceFirestore();
 export const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export enum OperationType {
   CREATE = 'create',
@@ -126,9 +129,59 @@ export async function testConnection(): Promise<void> {
 
 void testConnection();
 
-export async function signInWithGoogle(): Promise<User> {
-  const result = await signInWithPopup(auth, googleProvider);
-  return result.user;
+function describeGoogleAuthError(err: unknown): Error {
+  const code = (err as { code?: string } | null)?.code ?? '';
+  switch (code) {
+    case 'auth/unauthorized-domain':
+      return new Error(
+        `Google Sign-In is not enabled for ${window.location.hostname}. Add this domain under Firebase Console → Authentication → Settings → Authorized domains.`
+      );
+    case 'auth/operation-not-allowed':
+      return new Error(
+        'Google Sign-In is turned off for this project. Enable the Google provider in Firebase Console → Authentication → Sign-in method.'
+      );
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return new Error('Google Sign-In cancelled.');
+    case 'auth/network-request-failed':
+      return new Error('Network error during Google Sign-In. Check your connection and try again.');
+    default:
+      return err instanceof Error ? err : new Error('Google Sign-In failed. Please try again.');
+  }
+}
+
+/** Result of a Google sign-in attempt. `null` means the page is redirecting to Google. */
+export async function signInWithGoogle(): Promise<User | null> {
+  try {
+    const result = await signInWithPopup(auth, googleProvider);
+    return result.user;
+  } catch (err) {
+    const code = (err as { code?: string } | null)?.code ?? '';
+    // Popups are often blocked on mobile browsers and installed PWAs — fall back to a full-page redirect.
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment' ||
+      code === 'auth/web-storage-unsupported'
+    ) {
+      try {
+        await signInWithRedirect(auth, googleProvider);
+        return null;
+      } catch (redirectErr) {
+        throw describeGoogleAuthError(redirectErr);
+      }
+    }
+    throw describeGoogleAuthError(err);
+  }
+}
+
+/** Completes a redirect-based Google sign-in after returning to the app. */
+export async function completeGoogleRedirectSignIn(): Promise<User | null> {
+  try {
+    const result = await getRedirectResult(auth);
+    return result?.user ?? null;
+  } catch (err) {
+    throw describeGoogleAuthError(err);
+  }
 }
 
 export async function signOutGoogle(): Promise<void> {

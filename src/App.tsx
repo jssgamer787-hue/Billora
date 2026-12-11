@@ -88,6 +88,7 @@ import {
   saveWorkspaceSettingsToFirestore,
   settleInvoiceInFirestore,
   signInWithGoogle,
+  completeGoogleRedirectSignIn,
   signOutGoogle,
   submitAutopayToFirestore,
   subscribeToAdminMonitor,
@@ -652,14 +653,35 @@ function BilloraAppInner() {
 
   const handleGoogleSignIn = useCallback(async () => {
     try {
-      await signInWithGoogle();
-      showToast('Signed in with Google successfully.');
+      const user = await signInWithGoogle();
+      if (user) showToast('Signed in with Google successfully.');
     } catch (err) {
-      showToast(
-        err instanceof Error ? `Google Sign-In note: ${err.message}` : 'Google Sign-In cancelled.'
-      );
+      const message = err instanceof Error ? err.message : 'Google Sign-In cancelled.';
+      showToast(message);
+      throw err instanceof Error ? err : new Error(message);
     }
   }, [showToast]);
+
+  // Same as handleGoogleSignIn but never rejects (error is already shown as a toast).
+  const handleGoogleSignInQuiet = useCallback(async () => {
+    try {
+      await handleGoogleSignIn();
+    } catch {
+      // already surfaced via toast
+    }
+  }, [handleGoogleSignIn]);
+
+  // Finish Google sign-in when returning from the redirect flow (used when popups are blocked).
+  useEffect(() => {
+    completeGoogleRedirectSignIn()
+      .then((user) => {
+        if (user) showToast('Signed in with Google successfully.');
+      })
+      .catch((err) => {
+        showToast(err instanceof Error ? err.message : 'Google Sign-In failed.');
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -673,7 +695,7 @@ function BilloraAppInner() {
 
   const handleSyncNowAndPushLocal = useCallback(async () => {
     if (!authUser) {
-      await handleGoogleSignIn();
+      await handleGoogleSignInQuiet();
       return;
     }
     setSyncState('syncing');
@@ -701,7 +723,7 @@ function BilloraAppInner() {
       setSyncState('error');
       showToast('Cloud sync failed. Check internet connection and try again.');
     }
-  }, [authUser, billDesign, business, currentDevice, handleGoogleSignIn, invoices, items, parties, showToast]);
+  }, [authUser, billDesign, business, currentDevice, handleGoogleSignInQuiet, invoices, items, parties, showToast]);
 
   const handleRenameCurrentDevice = useCallback(
     async (nextName: string) => {
@@ -1417,7 +1439,7 @@ function BilloraAppInner() {
           payments={payments}
           tenants={tenants}
           usage={usage}
-          onSignInGoogle={handleGoogleSignIn}
+          onSignInGoogle={handleGoogleSignInQuiet}
           onRefreshCloud={handleRefreshAdminCloud}
           onUpdatePaymentStatus={handleAdminUpdatePayment}
           onToggleTenantSuspension={handleAdminToggleTenantSuspension}
@@ -2259,7 +2281,7 @@ function BilloraAppInner() {
           invoices: invoices.length,
         }}
         onClose={() => setSyncModalOpen(false)}
-        onSignInGoogle={handleGoogleSignIn}
+        onSignInGoogle={handleGoogleSignInQuiet}
         onSyncNow={handleSyncNowAndPushLocal}
         onRenameCurrentDevice={handleRenameCurrentDevice}
         onRemoveDevice={handleRemoveSyncedDevice}
