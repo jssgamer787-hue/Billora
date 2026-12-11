@@ -291,6 +291,15 @@ export function AdminDashboardView({
     );
   }, [analytics.tenantRows, searchQuery]);
 
+  const handleAdminGoogleSignIn = async () => {
+    setAuthError('');
+    try {
+      await onSignInGoogle();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Google Sign-In failed. Please try again.');
+    }
+  };
+
   const handleLocalAdminCheck = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError('');
@@ -383,6 +392,18 @@ export function AdminDashboardView({
             </span>
           </div>
 
+          {authUser && !isVerifiedAdmin && (
+            <div className="p-3 text-xs text-amber-100 bg-amber-500/15 border border-amber-500/30 rounded-xl flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 shrink-0 text-amber-300 mt-0.5" />
+              <span>
+                Signed in with Google as <span className="font-semibold">{authUser.email}</span>
+                {authUser.email?.toLowerCase() === ADMIN_EMAIL && !authUser.emailVerified
+                  ? ', but this Google email is not verified yet.'
+                  : ', which is not the authorized administrator account. Choose the admin Google account below.'}
+              </span>
+            </div>
+          )}
+
           {authError && (
             <div className="p-3 text-xs text-red-200 bg-red-500/15 border border-red-500/30 rounded-xl flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 shrink-0 text-red-400" />
@@ -392,10 +413,10 @@ export function AdminDashboardView({
 
           <button
             type="button"
-            onClick={() => void onSignInGoogle()}
+            onClick={() => void handleAdminGoogleSignIn()}
             className="w-full py-2.5 px-4 bg-[#C6FF2E] hover:bg-[#B5F018] text-[#0D0F12] text-sm font-bold rounded-xl transition-colors"
           >
-            Sign In with Google (Admin RBAC)
+            {authUser && !isVerifiedAdmin ? 'Switch Google Account' : 'Sign In with Google (Admin RBAC)'}
           </button>
 
           <form
@@ -874,7 +895,7 @@ export function AdminDashboardView({
                   {!authUser && (
                     <button
                       type="button"
-                      onClick={() => void onSignInGoogle()}
+                      onClick={() => void handleAdminGoogleSignIn()}
                       className="mt-1 px-3 py-1.5 bg-[#111316] text-white text-xs font-semibold rounded-xl"
                     >
                       Connect Admin Google Account

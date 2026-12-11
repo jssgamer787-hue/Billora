@@ -1,0 +1,10 @@
+[build]
+  command = "bun run build"
+  publish = "dist"
+
+# Single-page app fallback: serve index.html for client-side routes
+# such as /admin, /pos, /pricing so direct visits and refreshes don't 404.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
