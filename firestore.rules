@@ -1,0 +1,488 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive Helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerRead(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'shuklajaimin2@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'activePlan', 'billingCycle',
+          'autopayStatus', 'industryEdition', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'businessName', 'gstin', 'gstVerified', 'gstVerifiedAt',
+          'gstLegalName', 'gstVerificationSource', 'phone', 'email', 'address',
+          'stateCode', 'activePlan', 'billingCycle', 'autopayStatus',
+          'accessSuspended', 'suspendedReason', 'suspendedAt',
+          'nextDebitDate', 'lastBillingDate', 'autoDebitEnabled', 'billingOverdue', 'payerUpiId',
+          'accountSetupCompleted', 'industryEdition', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120
+        && (!('gstin' in data) || (data.gstin is string && data.gstin.size() <= 20))
+        && (!('gstVerified' in data) || data.gstVerified is bool)
+        && (!('gstVerifiedAt' in data) || (data.gstVerifiedAt is string && data.gstVerifiedAt.size() <= 32))
+        && (!('gstLegalName' in data) || (data.gstLegalName is string && data.gstLegalName.size() <= 140))
+        && (!('gstVerificationSource' in data) || (data.gstVerificationSource is string && data.gstVerificationSource in ['govt_portal_live', 'govt_portal_confirmed']))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 24))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 120))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 240))
+        && (!('stateCode' in data) || (data.stateCode is string && data.stateCode.size() <= 40))
+        && data.activePlan is string && data.activePlan in ['trial', 'starter', 'growth', 'enterprise']
+        && data.billingCycle is string && data.billingCycle in ['monthly', 'yearly']
+        && data.autopayStatus is string && data.autopayStatus in ['inactive', 'pending', 'active', 'paused']
+        && (!('accessSuspended' in data) || data.accessSuspended is bool)
+        && (!('suspendedReason' in data) || (data.suspendedReason is string && data.suspendedReason.size() <= 240))
+        && (!('suspendedAt' in data) || (data.suspendedAt is string && data.suspendedAt.size() <= 32))
+        && (!('nextDebitDate' in data) || (data.nextDebitDate is string && data.nextDebitDate.size() <= 24))
+        && (!('lastBillingDate' in data) || (data.lastBillingDate is string && data.lastBillingDate.size() <= 24))
+        && (!('autoDebitEnabled' in data) || data.autoDebitEnabled is bool)
+        && (!('billingOverdue' in data) || data.billingOverdue is bool)
+        && (!('payerUpiId' in data) || (data.payerUpiId is string && data.payerUpiId.size() <= 80))
+        && (!('accountSetupCompleted' in data) || data.accountSetupCompleted is bool)
+        && data.industryEdition is string && data.industryEdition.size() >= 1 && data.industryEdition.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidItem(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'sku', 'barcode', 'category', 'unit',
+          'salePrice', 'purchasePrice', 'mrp', 'gstRate', 'stockQty',
+          'lowStockAlert', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'sku', 'barcode', 'qrCode', 'hsnCode', 'category', 'unit',
+          'salePrice', 'purchasePrice', 'mrp', 'gstRate', 'stockQty',
+          'lowStockAlert', 'batchNo', 'expiryDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
+        && data.barcode is string && data.barcode.size() >= 4 && data.barcode.size() <= 32 && data.barcode.matches('^[a-zA-Z0-9\\-]+$')
+        && (!('qrCode' in data) || (data.qrCode is string && data.qrCode.size() <= 240))
+        && (!('hsnCode' in data) || (data.hsnCode is string && data.hsnCode.size() <= 16))
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 16
+        && data.salePrice is number && data.salePrice >= 0 && data.salePrice <= 100000000
+        && data.purchasePrice is number && data.purchasePrice >= 0 && data.purchasePrice <= 100000000
+        && data.mrp is number && data.mrp >= 0 && data.mrp <= 100000000
+        && data.gstRate is number && data.gstRate >= 0 && data.gstRate <= 28
+        && data.stockQty is number && data.stockQty >= -100000 && data.stockQty <= 10000000
+        && data.lowStockAlert is number && data.lowStockAlert >= 0 && data.lowStockAlert <= 1000000
+        && (!('batchNo' in data) || (data.batchNo is string && data.batchNo.size() <= 40))
+        && (!('expiryDate' in data) || (data.expiryDate is string && data.expiryDate.size() <= 24))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidParty(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'type', 'phone', 'stateCode', 'balance', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'type', 'phone', 'gstin', 'address', 'stateCode',
+          'balance', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.type is string && data.type in ['customer', 'supplier']
+        && data.phone is string && data.phone.size() <= 24
+        && (!('gstin' in data) || (data.gstin is string && data.gstin.size() <= 20))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 240))
+        && data.stateCode is string && data.stateCode.size() >= 1 && data.stateCode.size() <= 40
+        && data.balance is number && data.balance >= -1000000000 && data.balance <= 1000000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvoice(data) {
+      return data.keys().hasAll([
+          'ownerId', 'invoiceNumber', 'invoiceType', 'partyId', 'partyName',
+          'placeOfSupply', 'isInterState', 'date', 'status', 'paymentMode',
+          'items', 'subtotal', 'totalTax', 'cgst', 'sgst', 'igst', 'discount',
+          'roundOff', 'grandTotal', 'paidAmount', 'balanceDue', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'invoiceNumber', 'invoiceType', 'partyId', 'partyName',
+          'partyGstin', 'placeOfSupply', 'isInterState', 'date', 'status',
+          'paymentMode', 'items', 'subtotal', 'totalTax', 'cgst', 'sgst', 'igst',
+          'discount', 'roundOff', 'grandTotal', 'paidAmount', 'balanceDue',
+          'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 40
+        && data.invoiceType is string && data.invoiceType in ['tax_invoice', 'pos_receipt', 'quotation', 'challan']
+        && data.partyId is string && isValidId(data.partyId)
+        && data.partyName is string && data.partyName.size() >= 1 && data.partyName.size() <= 120
+        && (!('partyGstin' in data) || (data.partyGstin is string && data.partyGstin.size() <= 20))
+        && data.placeOfSupply is string && data.placeOfSupply.size() >= 1 && data.placeOfSupply.size() <= 40
+        && data.isInterState is bool
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.status is string && data.status in ['paid', 'unpaid', 'partial']
+        && data.paymentMode is string && data.paymentMode in ['cash', 'upi', 'card', 'credit']
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 1000000000
+        && data.totalTax is number && data.totalTax >= 0 && data.totalTax <= 1000000000
+        && data.cgst is number && data.cgst >= 0 && data.cgst <= 1000000000
+        && data.sgst is number && data.sgst >= 0 && data.sgst <= 1000000000
+        && data.igst is number && data.igst >= 0 && data.igst <= 1000000000
+        && data.discount is number && data.discount >= 0 && data.discount <= 1000000000
+        && data.roundOff is number && data.roundOff >= -10 && data.roundOff <= 10
+        && data.grandTotal is number && data.grandTotal >= 0 && data.grandTotal <= 1000000000
+        && data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= 1000000000
+        && data.balanceDue is number && data.balanceDue >= 0 && data.balanceDue <= 1000000000
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDevice(data) {
+      return data.keys().hasAll([
+          'ownerId', 'deviceName', 'deviceType', 'platform', 'browser',
+          'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'deviceName', 'deviceType', 'platform', 'browser',
+          'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.deviceName is string && data.deviceName.size() >= 1 && data.deviceName.size() <= 80
+        && data.deviceType is string && data.deviceType in ['mobile', 'tablet', 'desktop']
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 48
+        && data.browser is string && data.browser.size() >= 1 && data.browser.size() <= 48
+        && data.lastSyncedAt is timestamp
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceSettings(data) {
+      return data.keys().hasAll([
+          'ownerId', 'templateStyle', 'accentColor', 'qrMode',
+          'showLogo', 'showHsnColumn', 'showGstSummary', 'showSignatureBox',
+          'showShopUpiQr', 'shopUpiId', 'signatoryName', 'termsText',
+          'defaultPrintFormat', 'thermalPaperWidth', 'autoPrintPos',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'templateStyle', 'accentColor', 'qrMode',
+          'showLogo', 'showHsnColumn', 'showGstSummary', 'showSignatureBox',
+          'showShopUpiQr', 'shopUpiId', 'signatoryName', 'termsText',
+          'defaultPrintFormat', 'thermalPaperWidth', 'autoPrintPos',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.templateStyle is string && data.templateStyle in ['canva-basic', 'raw-clean', 'custom-canva-upload', 'classic', 'modern-azure', 'compact-retail', 'minimal-ledger']
+        && data.accentColor is string && data.accentColor.size() >= 3 && data.accentColor.size() <= 24
+        && data.qrMode is string && data.qrMode in ['dynamic', 'uploaded', 'both']
+        && data.showLogo is bool
+        && data.showHsnColumn is bool
+        && data.showGstSummary is bool
+        && data.showSignatureBox is bool
+        && data.showShopUpiQr is bool
+        && data.shopUpiId is string && data.shopUpiId.size() <= 80
+        && data.signatoryName is string && data.signatoryName.size() <= 80
+        && data.termsText is string && data.termsText.size() <= 400
+        && data.defaultPrintFormat is string && data.defaultPrintFormat in ['a4', 'thermal']
+        && data.thermalPaperWidth is string && data.thermalPaperWidth in ['80mm', '58mm']
+        && data.autoPrintPos is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPayment(data) {
+      return data.keys().hasAll([
+          'ownerId', 'businessName', 'customerEmail', 'planId', 'billingCycle',
+          'amount', 'merchantUpiId', 'payerUpiId', 'utrNumber', 'mandateId',
+          'status', 'nextDebitDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'businessName', 'customerEmail', 'planId', 'billingCycle',
+          'amount', 'merchantUpiId', 'payerUpiId', 'utrNumber', 'mandateId',
+          'status', 'nextDebitDate', 'adminNote', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId)
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 120
+        && data.customerEmail is string && data.customerEmail.size() <= 120
+        && data.planId is string && data.planId in ['starter', 'growth', 'enterprise']
+        && data.billingCycle is string && data.billingCycle in ['monthly', 'yearly']
+        && data.amount is number && data.amount in [150, 300, 450, 1440, 2880, 4320]
+        && data.merchantUpiId is string && data.merchantUpiId == '9265964077@junio'
+        && data.payerUpiId is string && data.payerUpiId.size() >= 3 && data.payerUpiId.size() <= 80
+        && data.utrNumber is string && data.utrNumber.size() >= 10 && data.utrNumber.size() <= 24 && data.utrNumber.matches('^[a-zA-Z0-9]+$')
+        && data.mandateId is string && data.mandateId.size() >= 4 && data.mandateId.size() <= 40 && data.mandateId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.status is string && data.status in ['pending', 'verified', 'revoked', 'refunded']
+        && data.nextDebitDate is string && data.nextDebitDate.size() >= 8 && data.nextDebitDate.size() <= 24
+        && (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 240))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Admin Registry (Never client-writable)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && request.auth.uid == adminId;
+      allow list, create, update, delete: if false;
+    }
+
+    // 1. User Business Profile (PII strictly owner or verified admin)
+    match /users/{userId} {
+      allow get: if (isOwnerRead(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().activePlan == 'trial'
+        && incoming().autopayStatus == 'inactive'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Admin override to activate/pause plan, stop/restore app usage, or update monthly auto-debit schedule
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'activePlan', 'billingCycle', 'autopayStatus',
+            'accessSuspended', 'suspendedReason', 'suspendedAt',
+            'nextDebitDate', 'lastBillingDate', 'autoDebitEnabled', 'billingOverdue', 'updatedAt'
+          ]))
+          // Owner Action: Submit pending UPI Autopay plan request (cannot self-activate or lift admin suspension)
+          || (isVerifiedOwner(userId)
+              && incoming().ownerId == request.auth.uid
+              && incoming().autopayStatus == 'pending'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['activePlan', 'billingCycle', 'autopayStatus', 'payerUpiId', 'nextDebitDate', 'updatedAt']))
+          // Owner Action: Update business profile, GST verification status & complete post-approval account setup
+          || (isVerifiedOwner(userId)
+              && incoming().ownerId == request.auth.uid
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'businessName', 'gstin', 'gstVerified', 'gstVerifiedAt', 'gstLegalName',
+                'gstVerificationSource', 'phone', 'email', 'address', 'stateCode',
+                'accountSetupCompleted', 'industryEdition', 'updatedAt'
+              ]))
+        );
+      allow delete: if false;
+
+      // 2. Inventory & Barcode/QR Items
+      match /items/{itemId} {
+        allow get: if isOwnerRead(userId) && isValidId(userId) && isValidId(itemId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerRead(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(itemId)
+          && isValidItem(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(itemId)
+          && isValidItem(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Adjust stock quantity
+            incoming().diff(existing()).affectedKeys().hasOnly(['stockQty', 'updatedAt'])
+            // Action: Edit product details including QR code linkage
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'sku', 'barcode', 'qrCode', 'hsnCode', 'category', 'unit',
+              'salePrice', 'purchasePrice', 'mrp', 'gstRate', 'stockQty',
+              'lowStockAlert', 'batchNo', 'expiryDate', 'updatedAt'
+            ])
+          )
+          && parentUserExists(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(itemId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // 3. Parties (Customers & Suppliers Khata)
+      match /parties/{partyId} {
+        allow get: if isOwnerRead(userId) && isValidId(userId) && isValidId(partyId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerRead(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(partyId)
+          && isValidParty(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(partyId)
+          && isValidParty(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Record payment / adjust khata balance
+            incoming().diff(existing()).affectedKeys().hasOnly(['balance', 'updatedAt'])
+            // Action: Edit party details
+            || incoming().diff(existing()).affectedKeys().hasOnly(['name', 'type', 'phone', 'gstin', 'address', 'stateCode', 'balance', 'updatedAt'])
+          )
+          && parentUserExists(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(partyId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // 4. Invoices & POS Receipts
+      match /invoices/{invoiceId} {
+        allow get: if isOwnerRead(userId) && isValidId(userId) && isValidId(invoiceId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerRead(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(invoiceId)
+          && isValidInvoice(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(invoiceId)
+          && isValidInvoice(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          // Terminal state lock: paid invoices cannot be mutated
+          && existing().status != 'paid'
+          && (
+            // Action: Record invoice payment / settle invoice
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paidAmount', 'balanceDue', 'paymentMode', 'updatedAt'])
+            // Action: Update draft/unpaid invoice notes
+            || incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt'])
+          )
+          && parentUserExists(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(invoiceId)
+          && existing().ownerId == request.auth.uid
+          && existing().status != 'paid'
+          && parentUserExists(userId);
+      }
+
+      // 5. Synced Multi-Device Registry
+      match /devices/{deviceId} {
+        allow get: if isOwnerRead(userId) && isValidId(userId) && isValidId(deviceId) && existing().ownerId == request.auth.uid;
+        allow list: if isOwnerRead(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(deviceId)
+          && isValidDevice(incoming())
+          && incoming().lastSyncedAt == request.time
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(deviceId)
+          && isValidDevice(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().lastSyncedAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Heartbeat sync timestamp
+            incoming().diff(existing()).affectedKeys().hasOnly(['lastSyncedAt', 'updatedAt'])
+            // Action: Rename device or update device info
+            || incoming().diff(existing()).affectedKeys().hasOnly(['deviceName', 'deviceType', 'platform', 'browser', 'lastSyncedAt', 'updatedAt'])
+          )
+          && parentUserExists(userId);
+        allow delete: if isVerifiedOwner(userId)
+          && isValidId(userId) && isValidId(deviceId)
+          && existing().ownerId == request.auth.uid
+          && parentUserExists(userId);
+      }
+
+      // 6. Synced Workspace Bill Design & Printer Preferences
+      match /settings/{settingId} {
+        allow get: if isOwnerRead(userId) && isValidId(userId) && settingId == 'workspace' && existing().ownerId == request.auth.uid;
+        allow list: if false;
+        allow create: if isVerifiedOwner(userId)
+          && isValidId(userId) && settingId == 'workspace'
+          && isValidWorkspaceSettings(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isVerifiedOwner(userId)
+          && isValidId(userId) && settingId == 'workspace'
+          && isValidWorkspaceSettings(incoming())
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'templateStyle', 'accentColor', 'qrMode',
+            'showLogo', 'showHsnColumn', 'showGstSummary', 'showSignatureBox',
+            'showShopUpiQr', 'shopUpiId', 'signatoryName', 'termsText',
+            'defaultPrintFormat', 'thermalPaperWidth', 'autoPrintPos', 'updatedAt'
+          ])
+          && parentUserExists(userId);
+        allow delete: if false;
+      }
+    }
+
+    // 7. UPI Autopay Subscription Payments (Merchant UPI: 9265964077@junio)
+    match /payments/{paymentId} {
+      allow get: if isSignedIn() && isValidId(paymentId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.auth.token.email_verified == true
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && (
+          (incoming().ownerId == request.auth.uid && incoming().status == 'pending')
+          || (isAdmin() && incoming().status == 'verified')
+        )
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(paymentId)
+        && isValidPayment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status != 'refunded'
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

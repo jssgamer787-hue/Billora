@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Billora — GST Billing, Barcode POS & Inventory Software</title>
+    <meta
+      name="description"
+      content="Billora is an installable GST billing, barcode POS, custom bill designer, inventory, party khata, and multilingual AI accounting ecosystem starting at ₹150/month."
+    />
+    <meta property="og:title" content="Billora — GST Billing, Barcode POS & Inventory Software" />
+    <meta
+      property="og:description"
+      content="Billora is an installable GST billing, barcode POS, custom bill designer, inventory, party khata, and multilingual AI accounting ecosystem starting at ₹150/month."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#4C3CCE" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Billora" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[#F5F5F7] text-[#111827] antialiased selection:bg-[#5643E8]/15 selection:text-[#111827]">
+    <div id="root"></div>
+    <script>
+      window.__billoraInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__billoraInstallPrompt = e;
+        window.dispatchEvent(new Event('billora-install-ready'));
+      });
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,157 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  /* Billora Palette */
+  --color-billora-50: #F3F1FF;
+  --color-billora-100: #E5E0FF;
+  --color-billora-200: #CFC5FE;
+  --color-billora-500: #5643E8;
+  --color-billora-600: #4C3CCE;
+  --color-billora-700: #3828B0;
+  --color-billora-900: #111827;
+  --color-billora-orange: #EF6820;
+  --color-billora-orange-dark: #D85814;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #F5F5F7;
+    color: #111827;
+    font-size: 14.5px;
+    line-height: 1.5;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   myBillBook-Grade Surface Depth + GPU-Composited 3D Transitions
+   ============================================================================ */
+.billora-3d-stage {
+  perspective: 1200px;
+}
+
+.billora-3d-card {
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 190ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 190ms cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow:
+    0 1px 2px rgba(20, 21, 46, 0.04),
+    0 8px 20px -12px rgba(76, 60, 206, 0.12);
+  will-change: transform;
+}
+
+.billora-3d-card:hover {
+  transform: translate3d(0, -2.5px, 0);
+  box-shadow:
+    0 2px 6px rgba(20, 21, 46, 0.06),
+    0 16px 32px -14px rgba(76, 60, 206, 0.22);
+}
+
+.billora-3d-btn {
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 140ms ease;
+  box-shadow: 0 3px 0 0 rgba(20, 21, 46, 0.18), 0 6px 14px -4px rgba(76, 60, 206, 0.26);
+}
+
+.billora-3d-btn:hover {
+  transform: translate3d(0, -1.5px, 0);
+  box-shadow: 0 4px 0 0 rgba(20, 21, 46, 0.22), 0 10px 18px -4px rgba(76, 60, 206, 0.34);
+}
+
+.billora-3d-btn:active {
+  transform: translate3d(0, 1px, 0);
+  box-shadow: 0 1px 0 0 rgba(20, 21, 46, 0.22);
+}
+
+.billora-3d-float {
+  transform-style: preserve-3d;
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.billora-hero-indigo {
+  background: linear-gradient(125deg, #523FE2 0%, #3F2CC4 52%, #281B8E 100%);
+}
+
+@keyframes billoraViewEnter {
+  0% {
+    opacity: 0;
+    transform: perspective(1000px) translate3d(0, 8px, -14px) rotateX(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg);
+  }
+}
+
+.billora-view-enter {
+  animation: billoraViewEnter 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes billoraModalPop {
+  0% {
+    opacity: 0;
+    transform: perspective(900px) scale(0.96) translate3d(0, 10px, -20px) rotateX(2.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(900px) scale(1) translate3d(0, 0, 0) rotateX(0deg);
+  }
+}
+
+.billora-modal-pop {
+  animation: billoraModalPop 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .billora-3d-card,
+  .billora-3d-card:hover,
+  .billora-3d-btn,
+  .billora-3d-btn:hover,
+  .billora-3d-float,
+  .billora-view-enter,
+  .billora-modal-pop {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #billora-print-area,
+  #billora-print-area * {
+    visibility: visible;
+  }
+  #billora-print-area {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff;
+    padding: 16px;
+    z-index: 9999;
+  }
+}

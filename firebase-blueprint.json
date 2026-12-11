@@ -1,0 +1,655 @@
+{
+  "entities": {
+    "UserBusinessProfile": {
+      "title": "UserBusinessProfile",
+      "description": "Private business profile, GST settings, and active Billora subscription plan for an authenticated owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "gstin": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "gstVerified": {
+          "type": "boolean"
+        },
+        "gstVerifiedAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "gstLegalName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "gstVerificationSource": {
+          "type": "string",
+          "enum": ["govt_portal_live", "govt_portal_confirmed"]
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 120
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "stateCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "activePlan": {
+          "type": "string",
+          "enum": ["trial", "starter", "growth", "enterprise"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["monthly", "yearly"]
+        },
+        "autopayStatus": {
+          "type": "string",
+          "enum": ["inactive", "pending", "active", "paused"]
+        },
+        "industryEdition": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "activePlan",
+        "billingCycle",
+        "autopayStatus",
+        "industryEdition",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "InventoryItem": {
+      "title": "InventoryItem",
+      "description": "Stock item with EAN-13/Code128 barcode, linked QR payload, HSN code, GST slab, pricing, and quantity.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "barcode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9\\-]+$"
+        },
+        "qrCode": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "hsnCode": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16
+        },
+        "salePrice": {
+          "type": "number"
+        },
+        "purchasePrice": {
+          "type": "number"
+        },
+        "mrp": {
+          "type": "number"
+        },
+        "gstRate": {
+          "type": "number"
+        },
+        "stockQty": {
+          "type": "number"
+        },
+        "lowStockAlert": {
+          "type": "number"
+        },
+        "batchNo": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "expiryDate": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "sku",
+        "barcode",
+        "category",
+        "unit",
+        "salePrice",
+        "purchasePrice",
+        "mrp",
+        "gstRate",
+        "stockQty",
+        "lowStockAlert",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Party": {
+      "title": "Party",
+      "description": "Customer or supplier ledger entry with GSTIN, contact info, and running balance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "type": {
+          "type": "string",
+          "enum": ["customer", "supplier"]
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "gstin": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "stateCode": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "balance": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "type",
+        "phone",
+        "stateCode",
+        "balance",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "GST tax invoice, POS receipt, quotation, or delivery challan.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "invoiceType": {
+          "type": "string",
+          "enum": ["tax_invoice", "pos_receipt", "quotation", "challan"]
+        },
+        "partyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "partyGstin": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "placeOfSupply": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "isInterState": {
+          "type": "boolean"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "enum": ["paid", "unpaid", "partial"]
+        },
+        "paymentMode": {
+          "type": "string",
+          "enum": ["cash", "upi", "card", "credit"]
+        },
+        "items": {
+          "type": "array"
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "totalTax": {
+          "type": "number"
+        },
+        "cgst": {
+          "type": "number"
+        },
+        "sgst": {
+          "type": "number"
+        },
+        "igst": {
+          "type": "number"
+        },
+        "discount": {
+          "type": "number"
+        },
+        "roundOff": {
+          "type": "number"
+        },
+        "grandTotal": {
+          "type": "number"
+        },
+        "paidAmount": {
+          "type": "number"
+        },
+        "balanceDue": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "invoiceNumber",
+        "invoiceType",
+        "partyId",
+        "partyName",
+        "placeOfSupply",
+        "isInterState",
+        "date",
+        "status",
+        "paymentMode",
+        "items",
+        "subtotal",
+        "totalTax",
+        "cgst",
+        "sgst",
+        "igst",
+        "discount",
+        "roundOff",
+        "grandTotal",
+        "paidAmount",
+        "balanceDue",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SyncedDevice": {
+      "title": "SyncedDevice",
+      "description": "Registered mobile, tablet, or counter desktop device participating in live multi-device Firestore sync for a shop owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deviceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["mobile", "tablet", "desktop"]
+        },
+        "platform": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "browser": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "deviceName",
+        "deviceType",
+        "platform",
+        "browser",
+        "lastSyncedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "Synced non-blob bill designer, printer, and UPI QR preferences shared across all of a shop owner's devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "templateStyle": {
+          "type": "string",
+          "enum": ["canva-basic", "raw-clean", "custom-canva-upload", "classic", "modern-azure", "compact-retail", "minimal-ledger"]
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "qrMode": {
+          "type": "string",
+          "enum": ["dynamic", "uploaded", "both"]
+        },
+        "showLogo": {
+          "type": "boolean"
+        },
+        "showHsnColumn": {
+          "type": "boolean"
+        },
+        "showGstSummary": {
+          "type": "boolean"
+        },
+        "showSignatureBox": {
+          "type": "boolean"
+        },
+        "showShopUpiQr": {
+          "type": "boolean"
+        },
+        "shopUpiId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "signatoryName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "termsText": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "defaultPrintFormat": {
+          "type": "string",
+          "enum": ["a4", "thermal"]
+        },
+        "thermalPaperWidth": {
+          "type": "string",
+          "enum": ["80mm", "58mm"]
+        },
+        "autoPrintPos": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "templateStyle",
+        "accentColor",
+        "qrMode",
+        "showLogo",
+        "showHsnColumn",
+        "showGstSummary",
+        "showSignatureBox",
+        "showShopUpiQr",
+        "shopUpiId",
+        "signatoryName",
+        "termsText",
+        "defaultPrintFormat",
+        "thermalPaperWidth",
+        "autoPrintPos",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AutopayPayment": {
+      "title": "AutopayPayment",
+      "description": "UPI Autopay subscription payment & recurring mandate directed to 9265964077@junio, monitored and verified in the private Admin Dashboard.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "planId": {
+          "type": "string",
+          "enum": ["starter", "growth", "enterprise"]
+        },
+        "billingCycle": {
+          "type": "string",
+          "enum": ["monthly", "yearly"]
+        },
+        "amount": {
+          "type": "number"
+        },
+        "merchantUpiId": {
+          "type": "string",
+          "enum": ["9265964077@junio"]
+        },
+        "payerUpiId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "utrNumber": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9]+$"
+        },
+        "mandateId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "verified", "revoked", "refunded"]
+        },
+        "nextDebitDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24
+        },
+        "adminNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "businessName",
+        "customerEmail",
+        "planId",
+        "billingCycle",
+        "amount",
+        "merchantUpiId",
+        "payerUpiId",
+        "utrNumber",
+        "mandateId",
+        "status",
+        "nextDebitDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Protected admin registry document; never client-writable.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserBusinessProfile" },
+      "description": "Private business settings, GSTIN, PII contact details, and active Billora plan owned strictly by userId (readable by admin for monitoring)."
+    },
+    "/users/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/InventoryItem" },
+      "description": "Inventory catalog, barcode, and linked QR items synced in real time across devices for userId."
+    },
+    "/users/{userId}/parties/{partyId}": {
+      "schema": { "$ref": "#/entities/Party" },
+      "description": "Customers and suppliers khata records synced in real time across devices for userId."
+    },
+    "/users/{userId}/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/Invoice" },
+      "description": "GST tax invoices, POS bills, quotations, and challans synced in real time across devices for userId."
+    },
+    "/users/{userId}/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/SyncedDevice" },
+      "description": "Connected mobile, tablet, and desktop devices registered for live multi-device sync under userId."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "Synced bill designer, printer, and shop UPI QR preferences for userId."
+    },
+    "/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/AutopayPayment" },
+      "description": "UPI Autopay subscription mandates and UTR records routed to 9265964077@junio."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Private admin RBAC lookup table."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "BoreBill",
+  "description": "GST Billing, Barcode POS, Inventory Management, Party Khata & Business Accounting Ecosystem for Indian SMBs.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
