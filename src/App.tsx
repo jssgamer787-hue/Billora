@@ -1439,7 +1439,7 @@ function BilloraAppInner() {
           payments={payments}
           tenants={tenants}
           usage={usage}
-          onSignInGoogle={handleGoogleSignInQuiet}
+          onSignInGoogle={handleGoogleSignIn}
           onRefreshCloud={handleRefreshAdminCloud}
           onUpdatePaymentStatus={handleAdminUpdatePayment}
           onToggleTenantSuspension={handleAdminToggleTenantSuspension}
